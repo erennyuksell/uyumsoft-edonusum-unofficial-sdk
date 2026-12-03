@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- A flag result (`FlagResponse`) whose `Value` is missing or unreadable now throws `UyumsoftError` with
+  code `INVALID_RESPONSE`. The schema marks `Value` required and Uyumsoft answers `Value="false"` for a no,
+  so such an answer is malformed; it used to read as `false`, which made `isEInvoiceUser` report a
+  registered taxpayer as unregistered. `1` and `0` are read as `true` and `false`.
+- e-Doviz `outbox.cancel` returns the cancel request's `DocumentId` (`string`). Its result is not a flag,
+  so it always returned `false`.
+
 ## 0.5.0
 
 ### Breaking

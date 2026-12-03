@@ -293,10 +293,18 @@ export abstract class BaseClient {
     );
   }
 
+  /** FlagResponse declares `Value` required, so an answer without a readable one is malformed. */
   protected unwrapFlag(raw: unknown, resultKey: string): boolean {
     const result = this.extractResult(raw, resultKey);
     const v = result.$attributes?.Value;
-    return v === 'true' || v === true;
+    const text = typeof v === 'string' ? v.trim() : v;
+    if (text === true || text === 'true' || text === '1') return true;
+    if (text === false || text === 'false' || text === '0') return false;
+    throw new UyumsoftError(
+      `"${resultKey}" has no readable Value: ${String(v)}`,
+      'INVALID_RESPONSE',
+      raw,
+    );
   }
 
   protected unwrapPaged<T>(raw: unknown, resultKey: string): PagedResult<T> {
