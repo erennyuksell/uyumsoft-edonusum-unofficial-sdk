@@ -75,11 +75,12 @@ class FxOutboxMethods {
     );
   }
 
-  async cancel(ettn: string, cancelDate = new Date().toISOString()): Promise<boolean> {
+  /** Returns the DocumentId of the cancel request. */
+  async cancel(ettn: string, cancelDate = new Date().toISOString()): Promise<string> {
     const raw = await this.ctx.call('RequestCancelForeignExchange', {
       context: { $attributes: { DocumentId: ettn, CancelDate: cancelDate } },
     });
-    return this.ctx.unwrapFlag(raw, 'RequestCancelForeignExchangeResult');
+    return this.ctx.unwrapField(raw, 'RequestCancelForeignExchangeResult', 'DocumentId');
   }
 
   async retrySend(ettns: string[]): Promise<boolean> {
