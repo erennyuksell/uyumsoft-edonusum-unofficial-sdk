@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BaseClient, type ServiceContext } from '../src/core/base-client';
 import { UyumsoftAuthError, UyumsoftError } from '../src/core/errors';
 import { normalizeResponse } from '../src/core/helpers';
+import { EDovizClient } from '../src/services/e-doviz/client';
 import { EFaturaClient } from '../src/services/e-fatura/client';
 import type { InboxInvoiceListItem } from '../src/services/e-fatura/types';
 import type { PagedResult, SoapRequestParams, UnknownRecord } from '../src/core/types';
@@ -138,6 +139,43 @@ describe('SOAP fixtures', () => {
         'SendInvoiceResult',
       ),
     ).toThrow(UyumsoftError);
+  });
+
+  it('reads a flag only from the Value the schema requires', () => {
+    const client = new FixtureClient();
+    const answer = (attributes: Record<string, string>) => ({
+      IsEInvoiceUserResult: { $attributes: { IsSucceded: 'true', ...attributes } },
+    });
+
+    expect(client.readFlag(answer({ Value: 'true' }), 'IsEInvoiceUserResult')).toBe(true);
+    expect(client.readFlag(answer({ Value: 'false' }), 'IsEInvoiceUserResult')).toBe(false);
+    expect(client.readFlag(answer({ Value: '1' }), 'IsEInvoiceUserResult')).toBe(true);
+    expect(client.readFlag(answer({ Value: ' 0 ' }), 'IsEInvoiceUserResult')).toBe(false);
+    for (const broken of [{}, { Value: '' }, { Value: 'True ' }]) {
+      expect(() => client.readFlag(answer(broken), 'IsEInvoiceUserResult')).toThrow(
+        expect.objectContaining({ code: 'INVALID_RESPONSE' }),
+      );
+    }
+  });
+
+  it('returns the document id of an e-Doviz cancel request', async () => {
+    const client = new EDovizClient({
+      username: 'fixture',
+      password: 'fixture',
+      environment: 'test',
+    });
+    const ctx = (client as unknown as { ctx: ServiceContext }).ctx;
+    ctx.call = async <T = unknown>(): Promise<T> =>
+      ({
+        RequestCancelForeignExchangeResult: {
+          $attributes: { IsSucceded: 'true' },
+          Value: { DocumentId: 'DVZ2026000000001' },
+        },
+      }) as T;
+
+    await expect(client.outbox.cancel('ettn-1', '2026-12-04T00:00:00.000Z')).resolves.toBe(
+      'DVZ2026000000001',
+    );
   });
 
   it('builds e-Fatura list request payloads without opening a SOAP connection', async () => {
