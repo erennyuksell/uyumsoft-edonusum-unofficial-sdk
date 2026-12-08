@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.1
+
+### Changed
+
+- Depends on `@erennyuksell/ubl-tr` `^0.8.0` (was `^0.7.0`), so an app on ubl-tr 0.8 installs one copy. ubl-tr's
+  builder, calculator and validation did not change from 0.7.0 to 0.8.0: the invoice sent is the same.
+
 ## 0.6.0
 
 ### Breaking
